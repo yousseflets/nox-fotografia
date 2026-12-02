@@ -1,0 +1,109 @@
+<section class="page">
+  <header>
+    <p class="page-kicker">Ensaios</p>
+    <h1>Álbuns</h1>
+    <p>Crie um ensaio de entrega completa ou um álbum em que o cliente escolhe e paga por foto.</p>
+  </header>
+
+  <div class="grid">
+    <form class="panel" [formGroup]="form" (ngSubmit)="submit()">
+      <h2>Novo álbum</h2>
+      <div class="form-field">
+        <label for="title">Título</label>
+        <input id="title" formControlName="title" placeholder="Casamento João e Ana" />
+      </div>
+      <div class="form-field">
+        <label for="clientId">Cliente</label>
+        <select id="clientId" formControlName="clientId">
+          <option value="">Selecione</option>
+          @for (client of clients$ | async; track client.uid) {
+            <option [value]="client.uid">{{ client.name }} — {{ client.email }}</option>
+          }
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="description">Descrição</label>
+        <textarea id="description" rows="3" formControlName="description"></textarea>
+      </div>
+      <fieldset class="modes">
+        <legend>Tipo do álbum</legend>
+        <label class="mode">
+          <input type="radio" formControlName="mode" value="delivery" />
+          <span>
+            <strong>Entrega completa</strong>
+            O cliente vê e baixa todas as fotos, como hoje.
+          </span>
+        </label>
+        <label class="mode">
+          <input type="radio" formControlName="mode" value="sale" />
+          <span>
+            <strong>Valor por foto</strong>
+            O cliente escolhe as fotos e paga, no mesmo estilo de Fotos à Venda.
+          </span>
+        </label>
+      </fieldset>
+      @if (form.controls.mode.value === 'sale') {
+        <div class="form-field">
+          <label for="priceReais">Preço por foto (R$)</label>
+          <input
+            id="priceReais"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            appCurrencyBrl
+            formControlName="priceReais"
+            placeholder="0,00"
+          />
+        </div>
+      }
+      <div class="form-field form-field--switch">
+        <label class="switch">
+          <input type="checkbox" formControlName="notifyClient" />
+          <span>Avisar cliente por e-mail que o álbum está disponível</span>
+        </label>
+      </div>
+
+      @if (message()) {
+        <p class="ok">{{ message() }}</p>
+      }
+      @if (error()) {
+        <p class="err">{{ error() }}</p>
+      }
+
+      <button class="btn btn-primary" type="submit" [disabled]="loading()">
+        {{ loading() ? 'Criando...' : 'Criar álbum' }}
+      </button>
+    </form>
+
+    <div class="panel">
+      <h2>Todos os álbuns</h2>
+      <ul>
+        @for (album of albums$ | async; track album.id) {
+          <li>
+            <a [routerLink]="['/admin/albuns', album.id]">
+              <strong>{{ album.title }}</strong>
+              <span>
+                {{ album.clientName || album.clientId }}
+                @if (isSale(album)) {
+                  · {{ formatPrice(album.priceCents || 0) }} / foto
+                } @else {
+                  · Entrega completa
+                }
+              </span>
+            </a>
+            <button
+              type="button"
+              class="btn btn-danger"
+              [disabled]="loading()"
+              (click)="remove(album, $event)"
+            >
+              Excluir
+            </button>
+          </li>
+        } @empty {
+          <li class="empty">Nenhum álbum criado.</li>
+        }
+      </ul>
+    </div>
+  </div>
+</section>

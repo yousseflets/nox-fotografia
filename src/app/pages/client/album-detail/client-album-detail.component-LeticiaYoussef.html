@@ -1,0 +1,269 @@
+@if (album$ | async; as album) {
+  @if (isSale(album)) {
+    <app-client-album-sale [album]="album" />
+  } @else {
+<section class="page">
+  <a class="back" routerLink="/cliente">&larr; Meus &aacute;lbuns</a>
+    <header class="page-head">
+      <div>
+        <p class="page-kicker">&Aacute;lbum</p>
+        <h1>{{ album.title }}</h1>
+        @if (album.description) {
+          <p>{{ album.description }}</p>
+        }
+      </div>
+
+      @if (allPhotos().length) {
+        <button
+          class="btn btn-primary"
+          type="button"
+          [disabled]="zipping() || downloadingId()"
+          (click)="downloadAll(allPhotos(), album.title)"
+        >
+          {{ zipping() ? 'Gerando ZIP...' : 'Baixar todas (ZIP)' }}
+        </button>
+      }
+    </header>
+
+    <div class="gallery" [class.gallery--empty]="photosReady() && !allPhotos().length">
+      @for (photo of pagedPhotos(); track photo.id; let i = $index) {
+        <figure>
+          <button
+            type="button"
+            class="thumb"
+            [class.thumb--loaded]="loadedIds()[photo.id || '']"
+            [attr.aria-label]="(isVideo(photo) ? 'Reproduzir ' : 'Abrir ') + photo.filename"
+            (contextmenu)="$event.preventDefault()"
+            (click)="openViewer(i)"
+          >
+            <span class="thumb__num" aria-hidden="true">{{ photoNumber(i) }}</span>
+            @if (isVideo(photo) && !photo.thumbUrl) {
+              <video
+                [src]="photo.url"
+                muted
+                playsinline
+                preload="metadata"
+                (loadeddata)="markLoaded(photo.id)"
+              ></video>
+            } @else {
+              <img
+                [src]="thumbUrl(photo)"
+                [alt]="photo.filename"
+                [attr.loading]="i < 12 ? 'eager' : 'lazy'"
+                [attr.fetchpriority]="i < 4 ? 'high' : 'auto'"
+                decoding="async"
+                draggable="false"
+                (load)="markLoaded(photo.id)"
+              />
+            }
+            @if (isVideo(photo)) {
+              <span class="thumb__play" aria-hidden="true"></span>
+            }
+          </button>
+          <figcaption>
+            <span>{{ photo.filename }}</span>
+            <button
+              type="button"
+              class="icon-btn"
+              [disabled]="photoBusy(photo)"
+              [attr.aria-label]="'Baixar ' + photo.filename"
+              (click)="downloadOne(photo, photoNumber(i) - 1)"
+            >
+              @if (downloadingId() === (photo.id || photo.storagePath)) {
+                <span class="icon-btn__status">...</span>
+              } @else {
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    fill="currentColor"
+                    d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1Zm-7 14a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z"
+                  />
+                </svg>
+              }
+            </button>
+          </figcaption>
+        </figure>
+      } @empty {
+        @if (photosReady()) {
+          <aside class="empty-hero" aria-label="&Aacute;lbum ainda sem fotos">
+            <img
+              src="/album-vazio.jpg"
+              width="900"
+              height="1200"
+              alt="Em breve teremos cliques incr&iacute;veis nessa galeria!"
+            />
+          </aside>
+        }
+      }
+    </div>
+
+    @if (showPager()) {
+      <nav class="pager" aria-label="Pagina&ccedil;&atilde;o das fotos">
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          [disabled]="page() <= 1"
+          (click)="goToPage(page() - 1)"
+        >
+          Anterior
+        </button>
+        <span class="pager__info">P&aacute;gina {{ page() }} de {{ pageCount() }}</span>
+        <button
+          type="button"
+          class="btn btn-outline btn-sm"
+          [disabled]="page() >= pageCount()"
+          (click)="goToPage(page() + 1)"
+        >
+          Pr&oacute;xima
+        </button>
+      </nav>
+    }
+</section>
+  }
+} @else {
+  <section class="page">
+    <p class="empty">&Aacute;lbum n&atilde;o encontrado ou sem permiss&atilde;o de acesso.</p>
+  </section>
+}
+
+@if (viewer(); as view) {
+  <div
+    class="viewer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Visualizar"
+    (click)="closeViewer()"
+  >
+    @if (!view.fullReady) {
+      <div class="viewer__progress" aria-hidden="true"></div>
+    }
+
+    <button
+      class="viewer__close"
+      type="button"
+      aria-label="Fechar"
+      (click)="closeViewer(); $event.stopPropagation()"
+    >
+      &times;
+    </button>
+
+    <div class="viewer__frame">
+      <button
+        type="button"
+        class="viewer__nav viewer__nav--prev"
+        aria-label="Foto anterior"
+        [disabled]="view.isFirst"
+        (click)="prevPhoto(); $event.stopPropagation()"
+      >
+        &#8249;
+      </button>
+
+      @for (id of [view.id]; track id) {
+        <div
+          class="viewer__media"
+          (click)="$event.stopPropagation()"
+          (contextmenu)="$event.preventDefault()"
+        >
+          @if (view.isVideo) {
+            <video
+              class="viewer__video"
+              [src]="view.photo.url"
+              [poster]="view.photo.thumbUrl || view.photo.previewUrl || ''"
+              controls
+              playsinline
+              autoplay
+              (loadeddata)="markFullReady(view.id)"
+            ></video>
+          } @else {
+            <div
+              class="viewer__still"
+              (pointerdown)="onViewerPointerDown($event)"
+              (pointerup)="onViewerPointerUp($event)"
+            >
+              @if (view.thumb !== view.display) {
+                <img
+                  class="viewer__placeholder"
+                  [src]="view.thumb"
+                  alt=""
+                  aria-hidden="true"
+                  draggable="false"
+                />
+              }
+              <img
+                class="viewer__full"
+                [class.viewer__full--ready]="view.fullReady"
+                [src]="view.display"
+                [alt]="view.photo.filename"
+                decoding="async"
+                [attr.fetchpriority]="'high'"
+                draggable="false"
+                (load)="markFullReady(view.id)"
+                (error)="markFullReady(view.id)"
+              />
+            </div>
+          }
+        </div>
+      }
+
+      <button
+        type="button"
+        class="viewer__nav viewer__nav--next"
+        aria-label="Pr&oacute;xima foto"
+        [disabled]="view.isLast"
+        (click)="nextPhoto(); $event.stopPropagation()"
+      >
+        &#8250;
+      </button>
+    </div>
+
+    <div class="viewer__footer" (click)="$event.stopPropagation()">
+      <div class="viewer__meta">
+        <span>{{ view.index + 1 }} / {{ view.total }}</span>
+        <button
+          type="button"
+          class="icon-btn icon-btn--lg"
+          [disabled]="photoBusy(view.photo)"
+          [attr.aria-label]="'Baixar ' + view.photo.filename"
+          (click)="downloadOne(view.photo, view.index)"
+        >
+          @if (downloadingId() === (view.photo.id || view.photo.storagePath)) {
+            <span class="icon-btn__status">...</span>
+          } @else {
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 3a1 1 0 0 1 1 1v9.59l3.3-3.3a1 1 0 1 1 1.4 1.42l-5 5a1 1 0 0 1-1.4 0l-5-5a1 1 0 1 1 1.4-1.42L11 13.59V4a1 1 0 0 1 1-1Zm-7 14a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1Z"
+              />
+            </svg>
+          }
+        </button>
+      </div>
+
+      @if (filmstrip().length > 1) {
+        <div class="viewer__strip" role="list">
+          @for (item of filmstrip(); track item.photo.id || item.index) {
+            <button
+              type="button"
+              role="listitem"
+              [class.is-active]="item.active"
+              [attr.aria-label]="'Ir para foto ' + (item.index + 1)"
+              [attr.aria-current]="item.active ? 'true' : null"
+              (click)="goToViewerPhoto(item.index, $event)"
+            >
+              @if (!isVideo(item.photo) || item.photo.thumbUrl) {
+                <img
+                  [src]="item.photo.thumbUrl || thumbUrl(item.photo)"
+                  [alt]="item.photo.filename"
+                  loading="lazy"
+                  decoding="async"
+                />
+              }
+              @if (isVideo(item.photo)) {
+                <span class="strip-play" aria-hidden="true"></span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+}

@@ -22,6 +22,7 @@ export class AdminClientsComponent {
   readonly message = signal('');
   readonly error = signal('');
   readonly editingUid = signal<string | null>(null);
+  readonly showPassword = signal(false);
 
   readonly form = this.fb.nonNullable.group({
     name: ['', Validators.required],
@@ -29,8 +30,13 @@ export class AdminClientsComponent {
     password: ['', [Validators.minLength(6)]],
   });
 
+  togglePassword() {
+    this.showPassword.update((visible) => !visible);
+  }
+
   startEdit(client: AppUser) {
     this.editingUid.set(client.uid);
+    this.showPassword.set(false);
     this.message.set('');
     this.error.set('');
     this.form.setValue({
@@ -44,6 +50,7 @@ export class AdminClientsComponent {
 
   cancelEdit() {
     this.editingUid.set(null);
+    this.showPassword.set(false);
     this.form.reset();
     this.form.controls.password.setValidators([
       Validators.required,
@@ -80,6 +87,7 @@ export class AdminClientsComponent {
       await this.auth.createClientAccount(name, email, password);
       this.message.set('Cliente cadastrado com sucesso.');
       this.form.reset();
+      this.showPassword.set(false);
     } catch {
       this.error.set('Falha ao cadastrar. O e-mail pode já estar em uso.');
     } finally {
