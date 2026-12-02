@@ -19,7 +19,7 @@ export class AdminClientsComponent {
 
   readonly clients$ = this.users.getClients();
   readonly allClients = toSignal(this.clients$, { initialValue: [] as AppUser[] });
-  readonly pageSize = 5;
+  readonly pageSize = 10;
   readonly page = signal(1);
   readonly loading = signal(false);
   readonly message = signal('');

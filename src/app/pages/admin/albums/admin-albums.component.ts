@@ -29,7 +29,7 @@ export class AdminAlbumsComponent {
   readonly albums$ = this.albums.getAll();
   readonly allAlbums = toSignal(this.albums$, { initialValue: [] as Album[] });
   readonly clients$ = this.users.getClients();
-  readonly pageSize = 5;
+  readonly pageSize = 10;
   readonly page = signal(1);
   readonly loading = signal(false);
   readonly message = signal('');
