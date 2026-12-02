@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, computed, effect, inject, signal } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -8,7 +8,14 @@ import { AlbumService } from '../../../core/services/album.service';
 import { PhotoService } from '../../../core/services/photo.service';
 import { SaleService } from '../../../core/services/sale.service';
 import { Album, isSaleAlbum } from '../../../core/models/album.model';
-import { isImageFile, isVideoFile, isVideoPhoto, Photo, photoThumbUrl } from '../../../core/models/photo.model';
+import {
+  isImageFile,
+  isVideoFile,
+  isVideoPhoto,
+  Photo,
+  photoDisplayUrl,
+  photoThumbUrl,
+} from '../../../core/models/photo.model';
 import { SalePhoto } from '../../../core/models/sale-photo.model';
 import { formatPriceBRL } from '../../../core/models/sale-event.model';
 import { CurrencyBrlInputDirective } from '../../../shared/directives/currency-brl-input.directive';
@@ -32,6 +39,7 @@ export class AdminAlbumDetailComponent {
   private readonly photos = inject(PhotoService);
   private readonly sales = inject(SaleService);
   private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
 
   readonly pageSize = ALBUM_PHOTOS_PAGE_SIZE;
   readonly uploading = signal(false);
@@ -41,6 +49,8 @@ export class AdminAlbumDetailComponent {
   readonly message = signal('');
   readonly loadedIds = signal<Record<string, boolean>>({});
   readonly page = signal(1);
+  readonly viewerIndex = signal<number | null>(null);
+  readonly viewerSource = signal<'album' | 'sale' | null>(null);
 
   readonly albumId = this.route.snapshot.paramMap.get('id') ?? '';
 
@@ -51,7 +61,46 @@ export class AdminAlbumDetailComponent {
       album?.saleEventId ? this.sales.getPhotos(album.saleEventId) : of([] as SalePhoto[])
     )
   );
+  readonly salePhotos = toSignal(this.salePhotos$, { initialValue: [] as SalePhoto[] });
   readonly allPhotos = toSignal(this.photos$, { initialValue: [] as Photo[] });
+
+  readonly viewer = computed(() => {
+    const index = this.viewerIndex();
+    const source = this.viewerSource();
+    if (index === null || !source) return null;
+
+    if (source === 'sale') {
+      const list = this.salePhotos();
+      const photo = list[index];
+      if (!photo) return null;
+      const src = this.salePreview(photo);
+      return {
+        index,
+        total: list.length,
+        isFirst: index === 0,
+        isLast: index === list.length - 1,
+        filename: photo.filename,
+        src,
+        poster: src,
+        isVideo: false,
+      };
+    }
+
+    const list = this.allPhotos();
+    const photo = list[index];
+    if (!photo) return null;
+    const isVideo = this.isVideo(photo);
+    return {
+      index,
+      total: list.length,
+      isFirst: index === 0,
+      isLast: index === list.length - 1,
+      filename: photo.filename,
+      src: isVideo ? photo.url : photoDisplayUrl(photo),
+      poster: photo.thumbUrl || photo.previewUrl || '',
+      isVideo,
+    };
+  });
 
   readonly pageCount = computed(() => totalPages(this.allPhotos().length));
   readonly pagedPhotos = computed(() =>
@@ -72,11 +121,66 @@ export class AdminAlbumDetailComponent {
   private priceSynced = false;
 
   constructor() {
+    effect(() => {
+      document.body.style.overflow = this.viewer() ? 'hidden' : '';
+    });
+    this.destroyRef.onDestroy(() => {
+      document.body.style.overflow = '';
+    });
+
     this.album$.pipe(takeUntilDestroyed()).subscribe((album) => {
       if (!album || this.priceSynced || !isSaleAlbum(album)) return;
       this.priceSynced = true;
       this.priceForm.patchValue({ priceReais: (album.priceCents || 1500) / 100 });
     });
+  }
+
+  openPhoto(indexOnPage: number) {
+    const index = this.photoNumber(indexOnPage) - 1;
+    if (index < 0 || index >= this.allPhotos().length) return;
+    this.viewerSource.set('album');
+    this.viewerIndex.set(index);
+  }
+
+  openSalePhoto(index: number) {
+    if (index < 0 || index >= this.salePhotos().length) return;
+    this.viewerSource.set('sale');
+    this.viewerIndex.set(index);
+  }
+
+  closeViewer() {
+    this.viewerIndex.set(null);
+    this.viewerSource.set(null);
+  }
+
+  prevPhoto() {
+    const index = this.viewerIndex();
+    if (index === null || index <= 0) return;
+    this.viewerIndex.set(index - 1);
+    this.syncPageToViewer();
+  }
+
+  nextPhoto() {
+    const index = this.viewerIndex();
+    const source = this.viewerSource();
+    const total = source === 'sale' ? this.salePhotos().length : this.allPhotos().length;
+    if (index === null || index >= total - 1) return;
+    this.viewerIndex.set(index + 1);
+    this.syncPageToViewer();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onViewerKeydown(event: KeyboardEvent) {
+    if (this.viewerIndex() === null) return;
+    if (event.key === 'Escape') this.closeViewer();
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      this.prevPhoto();
+    }
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      this.nextPhoto();
+    }
   }
 
   markLoaded(id: string | undefined) {
@@ -86,6 +190,13 @@ export class AdminAlbumDetailComponent {
 
   photoNumber(indexOnPage: number): number {
     return (this.page() - 1) * this.pageSize + indexOnPage + 1;
+  }
+
+  private syncPageToViewer() {
+    const index = this.viewerIndex();
+    if (index === null || this.viewerSource() !== 'album') return;
+    const page = Math.floor(index / this.pageSize) + 1;
+    if (this.page() !== page) this.page.set(page);
   }
 
   goToPage(page: number) {

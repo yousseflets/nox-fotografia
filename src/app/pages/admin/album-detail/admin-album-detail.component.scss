@@ -73,12 +73,24 @@ figure {
 }
 
 .thumb {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
   position: relative;
   aspect-ratio: 1;
   background: linear-gradient(90deg, #121212 25%, #1c1c1c 50%, #121212 75%);
   background-size: 200% 100%;
   animation: shimmer 1.2s ease-in-out infinite;
   overflow: hidden;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+
+.thumb:focus-visible {
+  outline: 2px solid var(--nox-gold);
+  outline-offset: -2px;
 }
 
 .thumb__num {
@@ -179,4 +191,111 @@ figcaption span {
   color: var(--nox-muted);
   font-size: 0.8rem;
   letter-spacing: 0.06em;
+}
+
+.viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  background: rgba(0, 0, 0, 0.96);
+}
+
+.viewer__close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  z-index: 1;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--nox-gold);
+  font-size: 1.75rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.viewer__frame {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.35rem;
+  padding: 3.4rem 0.75rem 0.85rem;
+  overflow: hidden;
+}
+
+.viewer__nav {
+  align-self: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgba(212, 175, 55, 0.55);
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.5);
+  color: var(--nox-gold);
+  font-size: 1.8rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.viewer__nav:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.viewer__media {
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.viewer__media img,
+.viewer__media video {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+
+.viewer__media video {
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  background: #000;
+}
+
+.viewer__footer {
+  flex-shrink: 0;
+  padding: 0.75rem 1rem 1.25rem;
+  color: var(--nox-muted);
+  text-align: center;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 600px) {
+  .viewer__frame {
+    grid-template-columns: 2.25rem minmax(0, 1fr) 2.25rem;
+    gap: 0.25rem;
+    padding: 3.5rem 0.4rem 0.5rem;
+  }
+
+  .viewer__nav {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
 }

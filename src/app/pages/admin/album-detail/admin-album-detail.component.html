@@ -81,11 +81,16 @@
       </div>
 
       <div class="gallery">
-        @for (photo of salePhotos$ | async; track photo.id) {
+        @for (photo of salePhotos(); track photo.id; let i = $index) {
           <figure>
-            <div class="thumb thumb--loaded">
-              <img [src]="salePreview(photo)" [alt]="photo.filename" loading="lazy" />
-            </div>
+            <button
+              type="button"
+              class="thumb thumb--loaded"
+              [attr.aria-label]="'Abrir ' + photo.filename"
+              (click)="openSalePhoto(i)"
+            >
+              <img [src]="salePreview(photo)" [alt]="photo.filename" loading="lazy" draggable="false" />
+            </button>
             <figcaption>
               <span>{{ photo.filename }}</span>
               <button type="button" class="btn btn-ghost" (click)="removeSale(photo, album)">Remover</button>
@@ -123,9 +128,12 @@
     <div class="gallery">
       @for (photo of pagedPhotos(); track photo.id; let i = $index) {
         <figure>
-          <div
+          <button
+            type="button"
             class="thumb"
             [class.thumb--loaded]="loadedIds()[photo.id || '']"
+            [attr.aria-label]="'Abrir ' + photo.filename"
+            (click)="openPhoto(i)"
           >
             <span class="thumb__num" aria-hidden="true">{{ photoNumber(i) }}</span>
             @if (isVideo(photo) && !photo.thumbUrl) {
@@ -143,13 +151,14 @@
                 [attr.loading]="i < 12 ? 'eager' : 'lazy'"
                 [attr.fetchpriority]="i < 4 ? 'high' : 'auto'"
                 decoding="async"
+                draggable="false"
                 (load)="markLoaded(photo.id)"
               />
             }
             @if (isVideo(photo)) {
               <span class="thumb__play" aria-hidden="true"></span>
             }
-          </div>
+          </button>
           <figcaption>
             <span>{{ photo.filename }}</span>
             <button type="button" class="btn btn-ghost" (click)="remove(photo)">Remover</button>
@@ -186,3 +195,62 @@
     <p class="empty">Álbum não encontrado.</p>
   }
 </section>
+
+@if (viewer(); as view) {
+  <div
+    class="viewer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Visualizar foto"
+    (click)="closeViewer()"
+  >
+    <button
+      class="viewer__close"
+      type="button"
+      aria-label="Fechar"
+      (click)="closeViewer(); $event.stopPropagation()"
+    >
+      &times;
+    </button>
+
+    <div class="viewer__frame" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="viewer__nav"
+        aria-label="Foto anterior"
+        [disabled]="view.isFirst"
+        (click)="prevPhoto()"
+      >
+        &#8249;
+      </button>
+
+      <div class="viewer__media" (contextmenu)="$event.preventDefault()">
+        @if (view.isVideo) {
+          <video
+            [src]="view.src"
+            [poster]="view.poster"
+            controls
+            autoplay
+            playsinline
+          ></video>
+        } @else {
+          <img [src]="view.src" [alt]="view.filename" draggable="false" />
+        }
+      </div>
+
+      <button
+        type="button"
+        class="viewer__nav"
+        aria-label="Próxima foto"
+        [disabled]="view.isLast"
+        (click)="nextPhoto()"
+      >
+        &#8250;
+      </button>
+    </div>
+
+    <div class="viewer__footer" (click)="$event.stopPropagation()">
+      <span>{{ view.filename }} · {{ view.index + 1 }} / {{ view.total }}</span>
+    </div>
+  </div>
+}
