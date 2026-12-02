@@ -1,5 +1,6 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { AsyncPipe } from '@angular/common';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -26,12 +27,21 @@ export class AdminAlbumsComponent {
   private readonly sales = inject(SaleService);
 
   readonly albums$ = this.albums.getAll();
+  readonly allAlbums = toSignal(this.albums$, { initialValue: [] as Album[] });
   readonly clients$ = this.users.getClients();
+  readonly pageSize = 5;
+  readonly page = signal(1);
   readonly loading = signal(false);
   readonly message = signal('');
   readonly error = signal('');
   readonly formatPrice = formatPriceBRL;
   readonly isSale = isSaleAlbum;
+  readonly pageCount = computed(() => Math.ceil(this.allAlbums().length / this.pageSize));
+  readonly pagedAlbums = computed(() => {
+    const start = (this.page() - 1) * this.pageSize;
+    return this.allAlbums().slice(start, start + this.pageSize);
+  });
+  readonly showPager = computed(() => this.allAlbums().length > this.pageSize);
 
   readonly form = this.fb.nonNullable.group({
     title: ['', Validators.required],
@@ -41,6 +51,19 @@ export class AdminAlbumsComponent {
     mode: ['delivery' as 'delivery' | 'sale'],
     priceReais: [15],
   });
+
+  constructor() {
+    effect(() => {
+      const max = this.pageCount();
+      if (max > 0 && this.page() > max) this.page.set(max);
+    });
+  }
+
+  goToPage(page: number) {
+    const max = this.pageCount();
+    if (!max) return;
+    this.page.set(Math.min(max, Math.max(1, page)));
+  }
 
   async submit() {
     if (this.form.invalid) {

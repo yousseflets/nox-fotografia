@@ -78,7 +78,7 @@
     <div class="panel">
       <h2>Todos os álbuns</h2>
       <ul>
-        @for (album of albums$ | async; track album.id) {
+        @for (album of pagedAlbums(); track album.id) {
           <li>
             <a [routerLink]="['/admin/albuns', album.id]">
               <strong>{{ album.title }}</strong>
@@ -104,6 +104,27 @@
           <li class="empty">Nenhum álbum criado.</li>
         }
       </ul>
+      @if (showPager()) {
+        <nav class="pager" aria-label="Paginação dos álbuns">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="page() <= 1"
+            (click)="goToPage(page() - 1)"
+          >
+            Anterior
+          </button>
+          <span class="pager__info">Página {{ page() }} de {{ pageCount() }}</span>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="page() >= pageCount()"
+            (click)="goToPage(page() + 1)"
+          >
+            Próxima
+          </button>
+        </nav>
+      }
     </div>
   </div>
 </section>

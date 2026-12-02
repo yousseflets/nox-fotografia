@@ -82,7 +82,7 @@
     <div class="panel">
       <h2>Lista</h2>
       <ul>
-        @for (client of clients$ | async; track client.uid) {
+        @for (client of pagedClients(); track client.uid) {
           <li>
             <div>
               <strong>{{ client.name }}</strong>
@@ -103,6 +103,27 @@
           <li class="empty">Nenhum cliente cadastrado.</li>
         }
       </ul>
+      @if (showPager()) {
+        <nav class="pager" aria-label="Paginação dos clientes">
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="page() <= 1"
+            (click)="goToPage(page() - 1)"
+          >
+            Anterior
+          </button>
+          <span class="pager__info">Página {{ page() }} de {{ pageCount() }}</span>
+          <button
+            type="button"
+            class="btn btn-outline btn-sm"
+            [disabled]="page() >= pageCount()"
+            (click)="goToPage(page() + 1)"
+          >
+            Próxima
+          </button>
+        </nav>
+      }
     </div>
   </div>
 </section>
