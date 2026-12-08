@@ -69,7 +69,6 @@ export class SalesCartComponent {
         },
       });
 
-      this.cart.clear();
       window.location.assign(result.checkoutUrl);
     } catch (err) {
       console.error('[checkout]', err);

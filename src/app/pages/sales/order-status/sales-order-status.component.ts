@@ -10,6 +10,7 @@ import { FooterComponent } from '../../../shared/components/footer/footer.compon
 import { buildPixPayload } from '../../../core/utils/pix-payload';
 import { environment } from '../../../../environments/environment';
 import { saveAs } from 'file-saver';
+import { CartService } from '../../../core/services/cart.service';
 
 @Component({
   selector: 'app-sales-order-status',
@@ -21,6 +22,7 @@ import { saveAs } from 'file-saver';
 export class SalesOrderStatusComponent {
   private readonly route = inject(ActivatedRoute);
   private readonly sales = inject(SaleService);
+  private readonly cart = inject(CartService);
 
   readonly formatPrice = formatPriceBRL;
   readonly loadingDownloads = signal(false);
@@ -77,6 +79,13 @@ export class SalesOrderStatusComponent {
     effect(() => {
       this.pixPayload();
       this.copied.set(false);
+    });
+
+    effect(() => {
+      const order = this.order();
+      if (order?.status === 'paid' && this.canAccess()) {
+        this.cart.clear();
+      }
     });
 
     effect(() => {

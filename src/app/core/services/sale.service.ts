@@ -81,7 +81,11 @@ export class SaleService {
   }
 
   getEventBySlug(slug: string): Observable<SaleEvent | undefined> {
-    const q = query(collection(this.firestore, 'saleEvents'), where('slug', '==', slug));
+    const q = query(
+      collection(this.firestore, 'saleEvents'),
+      where('slug', '==', slug),
+      where('active', '==', true)
+    );
     return new Observable<SaleEvent | undefined>((subscriber) => {
       const unsub = onSnapshot(
         q,
