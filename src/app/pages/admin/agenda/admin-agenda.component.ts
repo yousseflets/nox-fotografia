@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { toObservable, toSignal } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { catchError, of, switchMap, tap } from 'rxjs';
 import { FirebaseError } from 'firebase/app';
 import { AppointmentService } from '../../../core/services/appointment.service';
@@ -11,9 +12,11 @@ import {
   buildCalendarWeeks,
   CALENDAR_MONTHS,
   CALENDAR_WEEKDAYS,
+  formatAppointmentPrice,
   formatAppointmentWhen,
   formatDateKey,
   formatDateLabel,
+  parseDateKey,
 } from '../../../core/models/appointment.model';
 
 type StatusFilter = 'all' | AppointmentStatus;
@@ -28,6 +31,7 @@ type StatusFilter = 'all' | AppointmentStatus;
 export class AdminAgendaComponent {
   private readonly fb = inject(FormBuilder);
   private readonly appointments = inject(AppointmentService);
+  private readonly route = inject(ActivatedRoute);
 
   private readonly listTick = signal(0);
   readonly listError = signal('');
@@ -52,6 +56,7 @@ export class AdminAgendaComponent {
   readonly error = signal('');
   readonly modalOpen = signal(false);
   readonly editingId = signal<string | null>(null);
+  readonly editingAppointment = signal<Appointment | null>(null);
   readonly statusFilter = signal<StatusFilter>('all');
 
   readonly viewYear = signal(new Date().getFullYear());
@@ -63,6 +68,7 @@ export class AdminAgendaComponent {
   readonly todayKey = formatDateKey(new Date());
   readonly statusLabels = APPOINTMENT_STATUS_LABELS;
   readonly formatWhen = formatAppointmentWhen;
+  readonly formatPrice = formatAppointmentPrice;
   readonly formatDateLabel = formatDateLabel;
 
   readonly filters: { id: StatusFilter; label: string }[] = [
@@ -130,6 +136,19 @@ export class AdminAgendaComponent {
     status: ['pending' as AppointmentStatus, Validators.required],
   });
 
+  constructor() {
+    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
+      const key = params.get('date');
+      const date = key ? parseDateKey(key) : null;
+      if (!key || !date || formatDateKey(date) !== key) return;
+
+      this.viewYear.set(date.getFullYear());
+      this.viewMonth.set(date.getMonth());
+      this.selectedDate.set(key);
+      this.statusFilter.set('all');
+    });
+  }
+
   setFilter(filter: StatusFilter) {
     this.statusFilter.set(filter);
   }
@@ -168,23 +187,30 @@ export class AdminAgendaComponent {
     this.selectedDate.set(formatDateKey(today));
   }
 
-  selectDay(key: string, inMonth: boolean, isPast: boolean) {
-    if (isPast) return;
+  selectDay(key: string, inMonth: boolean) {
     if (!inMonth) {
       const date = new Date(key + 'T12:00:00');
       this.viewYear.set(date.getFullYear());
       this.viewMonth.set(date.getMonth());
     }
     this.selectedDate.set(key);
-    this.openModalForDate(key);
+    this.statusFilter.set('all');
   }
 
   clearSelectedDay() {
     this.selectedDate.set(null);
   }
 
-  openModalForDate(date: string) {
+  openCreateModal() {
+    const date = this.selectedDate() ?? this.todayKey;
+    if (!this.selectedDate()) {
+      const [year, month] = date.split('-').map(Number);
+      this.viewYear.set(year);
+      this.viewMonth.set(month - 1);
+      this.selectedDate.set(date);
+    }
     this.editingId.set(null);
+    this.editingAppointment.set(null);
     this.error.set('');
     this.message.set('');
     this.form.reset({
@@ -204,6 +230,7 @@ export class AdminAgendaComponent {
   startEdit(item: Appointment) {
     if (!item.id) return;
     this.editingId.set(item.id);
+    this.editingAppointment.set(item);
     this.error.set('');
     this.message.set('');
     this.selectedDate.set(item.date);
@@ -224,6 +251,7 @@ export class AdminAgendaComponent {
   closeModal() {
     this.modalOpen.set(false);
     this.editingId.set(null);
+    this.editingAppointment.set(null);
     this.error.set('');
     this.form.reset({
       clientName: '',

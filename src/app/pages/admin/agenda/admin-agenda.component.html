@@ -1,8 +1,13 @@
 <section class="page">
-  <header>
-    <p class="page-kicker">Ensaios</p>
-    <h1>Agenda</h1>
-    <p>Clique em um dia para agendar. Gerencie os ensaios abaixo.</p>
+  <header class="page-head">
+    <div>
+      <p class="page-kicker">Ensaios</p>
+      <h1>Agenda</h1>
+      <p>Consulte os dados completos dos agendamentos online e gerencie os ensaios da equipe.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+      Criar agendamento
+    </button>
   </header>
 
   @if (message()) {
@@ -42,8 +47,7 @@
               [class.calendar-day--selected]="selectedDate() === day.key"
               [class.calendar-day--has]="countsByDate()[day.key]"
               [class.calendar-day--past]="day.isPast"
-              [disabled]="day.isPast"
-              (click)="selectDay(day.key, day.inMonth, day.isPast)"
+              (click)="selectDay(day.key, day.inMonth)"
             >
               <span class="calendar-day__num">{{ day.day }}</span>
               @if (countsByDate()[day.key]; as count) {
@@ -95,15 +99,34 @@
                 <span class="badge" [attr.data-status]="item.status">
                   {{ statusLabels[item.status] }}
                 </span>
+                @if (item.bookingSource === 'online') {
+                  <span class="source-badge">Agendamento online</span>
+                }
               </div>
-              <span class="when">{{ formatWhen(item) }}</span>
-              <span class="meta">
-                {{ item.type }}
-                @if (item.phone) { &middot; {{ item.phone }} }
-                @if (item.location) { &middot; {{ item.location }} }
-              </span>
+              <div class="item-details">
+                <span><strong>Data e hor&aacute;rio:</strong> {{ formatWhen(item) }}</span>
+                <span><strong>Tipo de ensaio:</strong> {{ item.type }}</span>
+                @if (item.packageName) {
+                  <span>
+                    <strong>Pacote:</strong> Experi&ecirc;ncia {{ item.packageName }}
+                  </span>
+                  <span>
+                    <strong>Valor:</strong>
+                    {{ item.packagePriceCents !== undefined ? formatPrice(item.packagePriceCents) : 'A confirmar' }}
+                  </span>
+                }
+                @if (item.phone) {
+                  <span><strong>Telefone / WhatsApp:</strong> {{ item.phone }}</span>
+                }
+                @if (item.email) {
+                  <span><strong>E-mail:</strong> {{ item.email }}</span>
+                }
+                @if (item.location) {
+                  <span><strong>Local:</strong> {{ item.location }}</span>
+                }
+              </div>
               @if (item.notes) {
-                <span class="notes">{{ item.notes }}</span>
+                <p class="notes"><strong>Observa&ccedil;&otilde;es:</strong> {{ item.notes }}</p>
               }
             </div>
             <div class="row-actions">
@@ -114,6 +137,26 @@
                 (click)="startEdit(item)"
               >
                 Editar
+              </button>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm icon-button"
+                [disabled]="loading()"
+                [attr.aria-label]="'Excluir agendamento de ' + item.clientName"
+                title="Excluir agendamento"
+                (click)="remove(item)"
+              >
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.7"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 6h18M8 6V4h8v2m-10 0 1 14h10l1-14M10 11v5m4-5v5" />
+                </svg>
               </button>
               @if (item.status === 'pending') {
                 <button
@@ -138,7 +181,13 @@
             </div>
           </li>
         } @empty {
-          <li class="empty">Nenhum agendamento neste per&iacute;odo.</li>
+          <li class="empty">
+            @if (selectedDate()) {
+              Nenhum agendamento nesta data.
+            } @else {
+              Nenhum agendamento neste per&iacute;odo.
+            }
+          </li>
         }
       </ul>
     </div>
@@ -161,6 +210,21 @@
 
       @if (form.getRawValue().date) {
         <p class="modal-date">{{ formatDateLabel(form.getRawValue().date) }}</p>
+      }
+
+      @if (editingAppointment(); as appointment) {
+        @if (appointment.bookingSource === 'online') {
+          <section class="booking-summary" aria-label="Informações do agendamento online">
+            <span class="source-badge">Agendamento online</span>
+            @if (appointment.packageName) {
+              <p><strong>Pacote:</strong> Experi&ecirc;ncia {{ appointment.packageName }}</p>
+              <p>
+                <strong>Valor:</strong>
+                {{ appointment.packagePriceCents !== undefined ? formatPrice(appointment.packagePriceCents) : 'A confirmar' }}
+              </p>
+            }
+          </section>
+        }
       }
 
       <form [formGroup]="form" (ngSubmit)="submit()">

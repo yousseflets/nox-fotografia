@@ -52,6 +52,42 @@
   color: var(--nox-gold-bright);
 }
 
+.nav__actions {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 0.75rem;
+}
+
+.whatsapp-float {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.25rem;
+  z-index: 1000;
+  display: grid;
+  width: 3.75rem;
+  height: 3.75rem;
+  place-items: center;
+  border-radius: 50%;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.whatsapp-float:hover {
+  transform: scale(1.08);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.45);
+}
+
+.whatsapp-float:focus-visible {
+  outline: 2px solid var(--nox-gold);
+  outline-offset: 3px;
+}
+
+.whatsapp-float svg {
+  width: 3.3rem;
+  height: 3.3rem;
+}
+
 .nav__cta {
   justify-self: end;
 }
@@ -84,8 +120,12 @@
     order: 2;
   }
 
-  .nav__cta {
+  .nav__actions {
     order: 3;
+    gap: 0.4rem;
+  }
+
+  .nav__cta {
     padding-inline: 0.9rem;
     font-size: 0.6rem;
   }

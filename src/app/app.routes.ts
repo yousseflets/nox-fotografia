@@ -7,6 +7,13 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/home/home.component').then((m) => m.HomeComponent),
   },
   {
+    path: 'agendar',
+    loadComponent: () =>
+      import('./pages/appointments/booking/appointment-booking.component').then(
+        (m) => m.AppointmentBookingComponent
+      ),
+  },
+  {
     path: 'portfolio/:slug',
     loadComponent: () =>
       import('./pages/portfolio/portfolio-category.component').then(
@@ -106,6 +113,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./pages/admin/agenda/admin-agenda.component').then(
             (m) => m.AdminAgendaComponent
+          ),
+      },
+      {
+        path: 'valores',
+        loadComponent: () =>
+          import('./pages/admin/appointment-prices/admin-appointment-prices.component').then(
+            (m) => m.AdminAppointmentPricesComponent
           ),
       },
       {

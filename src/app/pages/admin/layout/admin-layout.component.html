@@ -79,6 +79,7 @@
           <div class="nav-group__items">
             <a routerLink="/admin/depoimentos" routerLinkActive="active">Depoimentos</a>
             <a routerLink="/admin/galeria" routerLinkActive="active">Galeria</a>
+            <a routerLink="/admin/valores" routerLinkActive="active">Pacotes por ensaio</a>
             <a routerLink="/admin/portfolio-categorias" routerLinkActive="active">Portf&oacute;lio (categorias)</a>
             <a routerLink="/admin/portfolio-fotos" routerLinkActive="active">Portf&oacute;lio (fotos)</a>
           </div>
@@ -93,6 +94,50 @@
     </div>
   </aside>
   <main class="content">
+    <div class="content-toolbar">
+      <div class="notification-menu">
+        <button
+          type="button"
+          class="btn btn-outline notification-button"
+          (click)="toggleNotifications()"
+          [attr.aria-expanded]="notificationsOpen()"
+          aria-haspopup="true"
+        >
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>
+          </svg>
+          Notifica&ccedil;&otilde;es
+          @if (onlineNotifications().length) {
+            <span class="notification-count">{{ onlineNotifications().length }}</span>
+          }
+        </button>
+
+        @if (notificationsOpen()) {
+          <section class="notification-panel" aria-label="Novos agendamentos online">
+            <h2>Novos agendamentos online</h2>
+            @if (notificationError()) {
+              <p class="notification-error">{{ notificationError() }}</p>
+              <button type="button" class="notification-retry" (click)="reloadNotifications()">
+                Tentar novamente
+              </button>
+            } @else {
+              @for (item of onlineNotifications(); track item.id) {
+                <button type="button" class="notification-item" (click)="openNotification(item)">
+                  <strong>{{ item.clientName }}</strong>
+                  <span>
+                    {{ formatWhen(item) }} &middot; {{ item.type }}
+                    @if (item.packageName) { &middot; Experi&ecirc;ncia {{ item.packageName }} }
+                  </span>
+                  <span>{{ item.phone }} @if (item.email) { &middot; {{ item.email }} }</span>
+                </button>
+              } @empty {
+                <p class="notification-empty">N&atilde;o h&aacute; novos agendamentos online.</p>
+              }
+            }
+          </section>
+        }
+      </div>
+    </div>
     <router-outlet />
   </main>
 </div>

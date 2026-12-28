@@ -1,0 +1,447 @@
+.booking-page {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 7rem 1.25rem 3rem;
+  background:
+    radial-gradient(ellipse at top, rgba(212, 175, 55, 0.1), transparent 48%),
+    #080808;
+}
+
+.booking-card {
+  width: min(100%, 42rem);
+  padding: clamp(1.4rem, 5vw, 3rem);
+  border: 1px solid rgba(212, 175, 55, 0.3);
+  border-radius: 16px;
+  background: rgba(16, 16, 16, 0.96);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.4);
+}
+
+.booking-top {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.35rem;
+}
+
+.booking-back {
+  color: var(--nox-gold);
+  font-size: 0.7rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition: color 0.2s ease;
+}
+
+.booking-back:hover {
+  color: var(--nox-gold-bright);
+}
+
+.booking-brand {
+  display: flex;
+  justify-content: center;
+  margin: 0.15rem 0 1.15rem;
+}
+
+.booking-brand img {
+  height: 5rem;
+  width: auto;
+  object-fit: contain;
+}
+
+h1 {
+  margin: 0;
+  color: var(--nox-cream);
+  font-size: clamp(2rem, 6vw, 3rem);
+  font-weight: 400;
+  text-align: center;
+}
+
+.intro,
+.helper {
+  color: var(--nox-muted);
+  line-height: 1.6;
+}
+
+.intro {
+  margin: 0.75rem 0 1.75rem;
+  text-align: center;
+}
+
+form,
+.form-field {
+  display: grid;
+  gap: 0.5rem;
+}
+
+form {
+  gap: 1rem;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem;
+  align-items: start;
+}
+
+label {
+  color: var(--nox-cream);
+  font-size: 0.84rem;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  min-height: 2.9rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 8px;
+  background: #090909;
+  color: var(--nox-cream);
+  font: inherit;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: 2px solid rgba(212, 175, 55, 0.45);
+  outline-offset: 1px;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+  opacity: 0.55;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.date-picker {
+  position: relative;
+}
+
+.date-picker__input {
+  position: relative;
+}
+
+.date-picker__input input {
+  padding-right: 3.2rem;
+  cursor: pointer;
+}
+
+.date-picker__input input::placeholder {
+  color: var(--nox-muted);
+  opacity: 1;
+}
+
+.date-picker__toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.85rem;
+  display: grid;
+  width: 1.4rem;
+  height: 1.4rem;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--nox-gold);
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.date-picker__toggle svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.date-picker__calendar {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.5rem);
+  left: 0;
+  width: min(21rem, calc(100vw - 3rem));
+  padding: 0.9rem;
+  border: 1px solid rgba(212, 175, 55, 0.35);
+  border-radius: 10px;
+  background: #101010;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.65rem;
+  color: var(--nox-cream);
+}
+
+.calendar-head strong {
+  color: var(--nox-gold);
+  font-size: 0.9rem;
+}
+
+.calendar-nav {
+  display: grid;
+  width: 2rem;
+  height: 2rem;
+  place-items: center;
+  border: 1px solid rgba(212, 175, 55, 0.24);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nox-cream);
+  font-size: 1.4rem;
+  cursor: pointer;
+}
+
+.calendar-nav:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.25rem;
+}
+
+.calendar-weekday {
+  color: var(--nox-muted);
+  font-size: 0.65rem;
+  text-align: center;
+}
+
+.calendar-day {
+  min-height: 2.15rem;
+  padding: 0.2rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--nox-cream);
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.calendar-day:hover:not(:disabled),
+.calendar-day--selected {
+  border-color: var(--nox-gold);
+  background: rgba(212, 175, 55, 0.14);
+}
+
+.calendar-day--muted {
+  color: #706b60;
+}
+
+.calendar-day--unavailable,
+.calendar-day:disabled {
+  color: #555;
+  cursor: not-allowed;
+}
+
+small {
+  color: #e8a0a0;
+  font-size: 0.78rem;
+}
+
+.submit-button {
+  width: 100%;
+  justify-content: center;
+  margin-top: 0.35rem;
+}
+
+.submit-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.helper {
+  margin: 0;
+  text-align: center;
+  font-size: 0.78rem;
+}
+
+.package-prices {
+  display: grid;
+  gap: 0.9rem;
+  padding: 1rem;
+  border: 1px solid rgba(212, 175, 55, 0.28);
+  border-radius: 10px;
+  background: rgba(212, 175, 55, 0.035);
+}
+
+.package-prices > h2 {
+  color: var(--nox-gold);
+  font-size: 1.55rem;
+  text-align: center;
+}
+
+.pricing-status {
+  color: var(--nox-muted);
+  text-align: center;
+}
+
+.pricing-error {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  color: #e8a0a0;
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.pricing-retry {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--nox-gold);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.package-prices__grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
+.package-price-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 0.85rem 0.7rem;
+  border: 1px solid var(--nox-border);
+  border-radius: 8px;
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.08), rgba(8, 8, 8, 0.65));
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+.package-price-card:hover {
+  border-color: var(--nox-gold);
+  transform: translateY(-2px);
+}
+
+.package-price-card:focus-visible {
+  outline: 2px solid var(--nox-gold);
+  outline-offset: 2px;
+}
+
+.package-price-card--selected {
+  border-color: var(--nox-gold);
+  background: linear-gradient(180deg, rgba(212, 175, 55, 0.2), rgba(8, 8, 8, 0.8));
+  box-shadow: 0 0 18px rgba(212, 175, 55, 0.16);
+}
+
+.package-price-card__heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0.3rem;
+  margin-bottom: 0.55rem;
+  white-space: nowrap;
+}
+
+.package-price-card__kicker {
+  margin: 0;
+  color: var(--nox-gold);
+  font-size: 0.52rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.package-price-card h3 {
+  margin: 0;
+  color: var(--nox-gold);
+  font-size: 1.15rem;
+}
+
+.package-price-card__price {
+  min-height: 1.6rem;
+  margin-bottom: 0.55rem;
+  color: var(--nox-cream);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+.package-price-card ul {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding-left: 1rem;
+  color: var(--nox-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.package-selection {
+  color: var(--nox-gold);
+  font-size: 0.78rem;
+  text-align: center;
+}
+
+.booking-extras {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(212, 175, 55, 0.2);
+}
+
+.booking-extras h3 {
+  margin-bottom: 0.35rem;
+  color: var(--nox-gold);
+  font-size: 0.95rem;
+}
+
+.booking-extras p {
+  margin-top: 0.25rem;
+  color: var(--nox-muted);
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+.booking-extras strong {
+  color: var(--nox-cream);
+  font-weight: 500;
+}
+
+.notice {
+  display: grid;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.notice--success {
+  border: 1px solid rgba(159, 212, 165, 0.45);
+  color: #b8e8be;
+  background: rgba(90, 159, 114, 0.1);
+}
+
+.notice--error {
+  border: 1px solid rgba(232, 160, 160, 0.45);
+  color: #e8a0a0;
+  background: rgba(170, 60, 60, 0.1);
+}
+
+@media (max-width: 560px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .package-prices__grid,
+  .booking-extras {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,248 @@
+<main class="booking-page">
+  <section class="booking-card">
+    <div class="booking-top">
+      <a class="booking-back" routerLink="/">&larr; Voltar</a>
+    </div>
+    <div class="booking-brand">
+      <img src="/nox-logo.png" alt="NOX Fotografia" />
+    </div>
+    <h1>Agende seu ensaio</h1>
+    <p class="intro">Escolha uma data e um hor&aacute;rio dispon&iacute;vel. Atendemos todos os dias, das 8h &agrave;s 18h.</p>
+
+    @if (success()) {
+      <div class="notice notice--success" role="status">
+        <strong>{{ success() }}</strong>
+        @if (emailWarning()) {
+          <span>N&atilde;o foi poss&iacute;vel enviar os e-mails agora, mas seu agendamento foi registrado e nossa equipe foi notificada na agenda.</span>
+        }
+      </div>
+    }
+    @if (error()) {
+      <p class="notice notice--error" role="alert">{{ error() }}</p>
+    }
+
+    <form [formGroup]="form" (ngSubmit)="submit()">
+      <div class="form-field">
+        <label for="booking-name">Nome do cliente</label>
+        <input id="booking-name" formControlName="clientName" autocomplete="name" placeholder="Seu nome completo" />
+        @if (form.controls.clientName.touched && form.controls.clientName.invalid) {
+          <small>Informe seu nome.</small>
+        }
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="booking-phone">Telefone / WhatsApp</label>
+          <input id="booking-phone" formControlName="phone" type="tel" autocomplete="tel" placeholder="(11) 99999-9999" />
+          @if (form.controls.phone.touched && form.controls.phone.invalid) {
+            <small>Informe seu telefone ou WhatsApp.</small>
+          }
+        </div>
+        <div class="form-field">
+          <label for="booking-email">E-mail</label>
+          <input id="booking-email" formControlName="email" type="email" autocomplete="email" placeholder="voce@email.com" />
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small>Informe um e-mail v&aacute;lido.</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-field">
+          <label for="booking-date">Data</label>
+          <div class="date-picker">
+            <div class="date-picker__input">
+              <input
+                id="booking-date"
+                type="text"
+                [value]="selectedDateLabel()"
+                placeholder="Selecione uma data"
+                readonly
+                [attr.aria-expanded]="calendarOpen()"
+                aria-haspopup="dialog"
+                (click)="toggleCalendar()"
+              />
+              <button
+                type="button"
+                class="date-picker__toggle"
+                aria-label="Abrir calend&aacute;rio"
+                [attr.aria-expanded]="calendarOpen()"
+                (click)="toggleCalendar()"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+                  <rect x="3.5" y="5" width="17" height="16" rx="2" />
+                  <path d="M8 3v4M16 3v4M3.5 10h17" />
+                </svg>
+              </button>
+            </div>
+            @if (calendarOpen()) {
+              <div class="date-picker__calendar" role="dialog" aria-label="Selecionar data do ensaio">
+                <div class="calendar-head">
+                  <button
+                    type="button"
+                    class="calendar-nav"
+                    aria-label="M&ecirc;s anterior"
+                    [disabled]="!canGoPreviousMonth()"
+                    (click)="previousMonth()"
+                  >&lsaquo;</button>
+                  <strong>{{ monthLabel() }}</strong>
+                  <button type="button" class="calendar-nav" aria-label="Pr&oacute;ximo m&ecirc;s" (click)="nextMonth()">&rsaquo;</button>
+                </div>
+                <div class="calendar-grid" role="grid">
+                  @for (weekday of weekdays; track weekday) {
+                    <span class="calendar-weekday" role="columnheader">{{ weekday }}</span>
+                  }
+                  @for (week of calendarWeeks(); track week[0].key) {
+                    @for (day of week; track day.key) {
+                      <button
+                        type="button"
+                        class="calendar-day"
+                        role="gridcell"
+                        [class.calendar-day--muted]="!day.inMonth"
+                        [class.calendar-day--selected]="form.controls.date.value === day.key"
+                        [class.calendar-day--unavailable]="day.key < minimumDate"
+                        [disabled]="day.key < minimumDate"
+                        [attr.aria-label]="day.key"
+                        (click)="selectDate(day)"
+                      >{{ day.day }}</button>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="form-field">
+          <label for="booking-time">Hor&aacute;rio</label>
+          <select id="booking-time" formControlName="time">
+            <option value="">Selecione um hor&aacute;rio</option>
+            @for (time of availableTimes(); track time) {
+              <option [value]="time">{{ time }}</option>
+            }
+          </select>
+          @if (loadingTimes()) {
+            <small>Consultando hor&aacute;rios...</small>
+          } @else if (availabilityError()) {
+            <small>{{ availabilityError() }}</small>
+          }
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="booking-type">Tipo de ensaio</label>
+        <select id="booking-type" formControlName="type" (change)="onTypeChange()">
+          <option value="">Selecione o tipo de ensaio</option>
+          @for (type of sessionTypes; track type) {
+            <option [value]="type">{{ type }}</option>
+          }
+        </select>
+      </div>
+
+      @if (selectedType()) {
+        <section class="package-prices" aria-live="polite" aria-labelledby="package-prices-title">
+          <h2 id="package-prices-title">Pacotes para {{ selectedType() }}</h2>
+
+          @if (pricingLoading()) {
+            <p class="pricing-status">Carregando valores...</p>
+          }
+          @if (pricingError()) {
+            <div class="pricing-error" role="alert">
+              <p>{{ pricingError() }}</p>
+              <button
+                type="button"
+                class="pricing-retry"
+                [disabled]="pricingLoading()"
+                (click)="loadPrices()"
+              >
+                Tentar novamente
+              </button>
+            </div>
+          }
+
+          <div class="package-prices__grid">
+            @for (pricePackage of selectedPackages(); track pricePackage.id) {
+              <button
+                type="button"
+                class="package-price-card"
+                [class.package-price-card--selected]="selectedPackageId() === pricePackage.id"
+                [attr.aria-pressed]="selectedPackageId() === pricePackage.id"
+                (click)="selectPackage(pricePackage.id)"
+              >
+                <div class="package-price-card__heading">
+                  <span class="package-price-card__kicker">Experi&ecirc;ncia</span>
+                  <h3>{{ pricePackage.name }}</h3>
+                </div>
+                <p class="package-price-card__price">
+                  @if (pricingLoading() || pricingError()) {
+                    Valor indispon&iacute;vel
+                  } @else if (pricePackage.priceCents !== undefined) {
+                    {{ formatPrice(pricePackage.priceCents) }}
+                  } @else {
+                    Consulte o valor
+                  }
+                </p>
+                <ul>
+                  @for (detail of pricePackage.details; track detail) {
+                    <li>{{ detail }}</li>
+                  }
+                </ul>
+              </button>
+            }
+          </div>
+          @if (selectedPackage(); as selected) {
+            <p class="package-selection">Pacote selecionado: {{ selected.name }}</p>
+          } @else {
+            <p class="package-selection">Selecione um pacote para continuar.</p>
+          }
+
+          <div class="booking-extras">
+            <section>
+              <h3>Formas de pagamento</h3>
+              @for (option of paymentOptions; track option.name) {
+                <p>
+                  <strong>{{ option.name }}</strong>
+                  @if (option.details) { &middot; {{ option.details }} }
+                </p>
+              }
+            </section>
+            <section>
+              <h3>Produtos personalizados</h3>
+              @for (product of customProducts; track product.name) {
+                <p>
+                  <strong>{{ product.name }}</strong>:
+                  {{ product.details.join(' · ') }}
+                </p>
+              }
+            </section>
+          </div>
+        </section>
+      }
+
+      @if (showNotesField()) {
+        <div class="form-field">
+          <label for="booking-notes">Observa&ccedil;&otilde;es </label>
+          <small>Coloque as informações do seu evento.</small>
+          <textarea
+            id="booking-notes"
+            formControlName="notes"
+            rows="4"
+            maxlength="1000"
+            placeholder="Conte mais detalhes sobre o ensaio ou evento."
+          ></textarea>
+          @if (form.controls.notes.touched && form.controls.notes.invalid) {
+            <small>As observa&ccedil;&otilde;es devem ter no m&aacute;ximo 1000 caracteres.</small>
+          }
+        </div>
+      }
+
+      <button class="btn btn-primary submit-button" type="submit" [disabled]="!canSubmit() || form.invalid">
+        @if (submitting()) {
+          Enviando...
+        } @else {
+          Solicitar agendamento
+        }
+      </button>
+      <p class="helper">O hor&aacute;rio fica reservado ap&oacute;s o envio. Voc&ecirc; receber&aacute; uma confirma&ccedil;&atilde;o por e-mail.</p>
+    </form>
+  </section>
+</main>

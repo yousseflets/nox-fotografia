@@ -1,0 +1,198 @@
+.package-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.package-card {
+  padding: 1.25rem;
+  border: 1px solid var(--nox-border);
+  border-radius: 14px;
+  background:
+    radial-gradient(ellipse at top, rgba(212, 175, 55, 0.1), transparent 70%),
+    var(--nox-surface);
+}
+
+.package-card > p {
+  color: var(--nox-gold);
+  font-size: 0.65rem;
+  letter-spacing: 0.2em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.package-card h2 {
+  margin: 0.25rem 0 0.85rem;
+  color: var(--nox-gold);
+  font-size: 1.5rem;
+  text-align: center;
+}
+
+.package-card ul,
+.extras-grid ul {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+  padding-left: 1.1rem;
+  color: var(--nox-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.prices-panel {
+  padding: 1.5rem;
+}
+
+.prices-panel h2,
+.flyer-extras > h2 {
+  margin-bottom: 0.35rem;
+  color: var(--nox-gold);
+  font-size: 1.4rem;
+}
+
+.hint {
+  margin-bottom: 1rem;
+  color: var(--nox-muted);
+}
+
+.price-table-wrap {
+  overflow-x: auto;
+}
+
+.price-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+
+.price-table th,
+.price-table td {
+  padding: 0.75rem;
+  border-bottom: 1px solid rgba(201, 168, 76, 0.16);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.price-table thead th {
+  color: var(--nox-gold);
+  font-size: 0.72rem;
+  font-weight: 500;
+}
+
+.price-table tbody th {
+  color: var(--nox-cream);
+  font-size: 0.88rem;
+  font-weight: 400;
+}
+
+.price-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--nox-border);
+  border-radius: 10px;
+  background: var(--nox-surface);
+}
+
+.price-input span {
+  padding-left: 0.9rem;
+  color: var(--nox-muted);
+  font-size: 0.85rem;
+}
+
+.price-input input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  padding: 0.75rem 0.85rem;
+  text-align: right;
+}
+
+.price-table td small {
+  display: block;
+  margin-top: 0.3rem;
+  color: #e8a0a0;
+  font-size: 0.68rem;
+}
+
+.price-input:focus-within {
+  border-color: var(--nox-gold);
+}
+
+.err {
+  color: #e8a0a0;
+}
+
+.status {
+  margin-bottom: 1rem;
+  color: var(--nox-muted);
+}
+
+.ok {
+  margin-top: 1rem;
+  color: #9fd4a5;
+}
+
+.err {
+  margin-top: 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.flyer-extras {
+  margin-top: 1.5rem;
+}
+
+.flyer-extras > h2 {
+  margin-bottom: 0.85rem;
+}
+
+.extras-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.extras-grid h3 {
+  margin-bottom: 0.75rem;
+  color: var(--nox-gold);
+  font-size: 1.1rem;
+}
+
+.extras-grid li {
+  display: grid;
+  gap: 0.1rem;
+}
+
+.extras-grid li strong {
+  color: var(--nox-cream);
+  font-weight: 500;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 640px) {
+  .package-grid,
+  .extras-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .prices-panel {
+    padding: 1rem;
+  }
+}

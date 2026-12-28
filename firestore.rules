@@ -97,5 +97,15 @@ service cloud.firestore {
     match /appointments/{appointmentId} {
       allow read, create, update, delete: if isAdmin();
     }
+
+    match /appointmentSlots/{slotId} {
+      allow read, create, update, delete: if isAdmin();
+    }
+
+    match /appointmentPrices/byType {
+      allow get: if true;
+      allow list: if false;
+      allow create, update, delete: if isAdmin();
+    }
   }
 }

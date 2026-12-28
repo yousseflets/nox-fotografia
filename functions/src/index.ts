@@ -15,8 +15,28 @@ const siteUrl = defineString('SITE_URL', {
 const infinitePayHandle = defineString('INFINITEPAY_HANDLE', {
   default: 'thaisroza',
 });
+const appointmentAdminEmail = defineString('APPOINTMENT_ADMIN_EMAIL', {
+  default: 'thataroza@gmail.com',
+});
 
 const INFINITE_PAY_API = 'https://api.checkout.infinitepay.io';
+const APPOINTMENT_TIMES = Array.from({ length: 11 }, (_, index) =>
+  `${String(index + 8).padStart(2, '0')}:00`
+);
+const APPOINTMENT_TYPES = new Set([
+  'Gestante',
+  'Casal',
+  'Família',
+  'Retrato',
+  'Aniversário',
+  'Evento',
+  'Outro',
+]);
+const APPOINTMENT_PACKAGES = [
+  { id: 'eclipse', name: 'Eclipse' },
+  { id: 'lunar', name: 'Luar' },
+  { id: 'meteor', name: 'Meteoro' },
+] as const;
 
 type Buyer = { name: string; email: string; phone: string; cpf: string };
 type PaymentMethod = 'pix' | 'credit_card';
@@ -468,6 +488,198 @@ export const getOrderDownloads = onCall({ cors: true }, async (request) => {
   return { files };
 });
 
+export const getPublicAppointmentAvailability = onCall({ cors: true }, async (request) => {
+  const date = String(request.data?.date || '').trim();
+  if (!isValidAppointmentDate(date) || date < getMinimumAppointmentDate()) {
+    throw new HttpsError('invalid-argument', 'Data do agendamento invalida.');
+  }
+
+  const appointments = await getFirestore()
+    .collection('appointments')
+    .where('date', '==', date)
+    .get();
+  const busyTimes = new Set(
+    appointments.docs
+      .filter((appointment) => appointment.data()['status'] !== 'cancelled')
+      .map((appointment) => String(appointment.data()['time'] || ''))
+  );
+
+  return {
+    availableTimes: APPOINTMENT_TIMES.filter((time) => !busyTimes.has(time)),
+  };
+});
+
+export const createPublicAppointment = onCall({ cors: true }, async (request) => {
+  const input = request.data || {};
+  const clientName = String(input.clientName || '').trim();
+  const phone = String(input.phone || '').trim();
+  const email = String(input.email || '').trim().toLowerCase();
+  const type = String(input.type || '').trim();
+  const packageId = String(input.packageId || '').trim();
+  const date = String(input.date || '').trim();
+  const time = String(input.time || '').trim();
+  const notes = String(input.notes || '').trim();
+  const pricePackage = APPOINTMENT_PACKAGES.find((item) => item.id === packageId);
+
+  if (
+    !clientName ||
+    clientName.length > 120 ||
+    !phone ||
+    phone.length > 30 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
+    email.length > 254 ||
+    !type ||
+    !APPOINTMENT_TYPES.has(type) ||
+    !pricePackage ||
+    !isValidAppointmentDate(date) ||
+    date < getMinimumAppointmentDate() ||
+    !APPOINTMENT_TIMES.includes(time) ||
+    notes.length > 1000
+  ) {
+    throw new HttpsError('invalid-argument', 'Dados do agendamento invalidos.');
+  }
+
+  const db = getFirestore();
+  const priceSnapshot = await db.doc('appointmentPrices/byType').get();
+  const configuredPrices = priceSnapshot.data()?.['pricesInCents'];
+  let configuredPrice: unknown;
+  if (configuredPrices !== undefined) {
+    if (
+      typeof configuredPrices !== 'object' ||
+      configuredPrices === null ||
+      Array.isArray(configuredPrices)
+    ) {
+      throw new HttpsError('internal', 'Preços de agendamento configurados inválidos.');
+    }
+
+    const typePrices = (configuredPrices as Record<string, unknown>)[type];
+    if (typeof typePrices === 'number') {
+      if (!Number.isSafeInteger(typePrices) || typePrices < 0) {
+        throw new HttpsError('internal', 'Preço de agendamento configurado inválido.');
+      }
+      if (packageId === 'eclipse') configuredPrice = typePrices;
+    } else if (typePrices !== undefined) {
+      if (typeof typePrices !== 'object' || typePrices === null || Array.isArray(typePrices)) {
+        throw new HttpsError('internal', 'Preços de agendamento configurados inválidos.');
+      }
+      configuredPrice = (typePrices as Record<string, unknown>)[packageId];
+    }
+  }
+
+  let packagePriceCents: number | undefined;
+  if (configuredPrice !== undefined) {
+    if (
+      typeof configuredPrice !== 'number' ||
+      !Number.isSafeInteger(configuredPrice) ||
+      configuredPrice < 0
+    ) {
+      throw new HttpsError('internal', 'Preço do pacote configurado inválido.');
+    }
+    packagePriceCents = configuredPrice;
+  }
+
+  const id = db.collection('appointments').doc().id;
+  const appointmentRef = db.collection('appointments').doc(id);
+  const slotRef = db.doc(`appointmentSlots/${date}_${time.replace(':', '-')}`);
+  const createdAt = new Date().toISOString();
+  const appointment = {
+    clientName,
+    phone,
+    email,
+    type,
+    packageId,
+    packageName: pricePackage.name,
+    ...(packagePriceCents !== undefined ? { packagePriceCents } : {}),
+    date,
+    time,
+    status: 'pending',
+    createdAt,
+    bookingSource: 'online',
+    ...(notes ? { notes } : {}),
+  };
+
+  await db.runTransaction(async (transaction) => {
+    const sameDay = await transaction.get(
+      db.collection('appointments').where('date', '==', date)
+    );
+    const slot = await transaction.get(slotRef);
+    if (slot.exists) {
+      const ownerId = String(slot.data()?.['appointmentId'] || '');
+      if (ownerId) {
+        const owner = await transaction.get(db.doc(`appointments/${ownerId}`));
+        const ownerData = owner.data();
+        if (
+          owner.exists &&
+          ownerData?.['status'] !== 'cancelled' &&
+          ownerData?.['date'] === date &&
+          ownerData?.['time'] === time
+        ) {
+          throw new HttpsError('already-exists', 'Este horario ja foi reservado.');
+        }
+      }
+    }
+
+    const occupied = sameDay.docs.some(
+      (doc) =>
+        doc.data()['time'] === time &&
+        doc.data()['status'] !== 'cancelled'
+    );
+    if (occupied) {
+      throw new HttpsError('already-exists', 'Este horario ja foi reservado.');
+    }
+
+    transaction.create(appointmentRef, appointment);
+    transaction.set(slotRef, { appointmentId: id, date, time });
+  });
+
+  const formattedDate = new Date(`${date}T12:00:00.000Z`).toLocaleDateString('pt-BR', {
+    timeZone: 'UTC',
+    weekday: 'long',
+    day: '2-digit',
+    month: 'long',
+    year: 'numeric',
+  });
+  const emailDetails = {
+    clientName,
+    phone,
+    email,
+    type,
+    packageName: pricePackage.name,
+    packagePriceCents,
+    date: formattedDate,
+    time,
+    notes,
+  };
+  const mailJobs = [
+    enqueueAppointmentEmail({
+      to: appointmentAdminEmail.value(),
+      subject: `Novo agendamento online - ${clientName}`,
+      title: 'Novo agendamento online',
+      details: emailDetails,
+    }),
+    enqueueAppointmentEmail({
+      to: email,
+      subject: 'NOX Fotografia - Sua data foi reservada',
+      title: 'Sua data foi reservada',
+      intro:
+        'A data e o hor\u00e1rio abaixo foram reservados para voc\u00ea. Nossa equipe entrar\u00e1 em contato caso seja necess\u00e1rio confirmar algum detalhe.',
+      details: emailDetails,
+    }),
+  ];
+  const mailResults = await Promise.allSettled(mailJobs);
+  const emailQueued = mailResults.every((result) => result.status === 'fulfilled');
+  mailResults.forEach((result, index) => {
+    if (result.status === 'rejected') {
+      console.error(
+        `[createPublicAppointment] Falha ao enfileirar e-mail ${index === 0 ? 'administrativo' : 'do cliente'}`,
+        result.reason
+      );
+    }
+  });
+
+  return { id, emailQueued };
+});
+
 export const getAlbumPurchases = onCall({ cors: true }, async (request) => {
   if (!request.auth?.uid) {
     throw new HttpsError('unauthenticated', 'Entre na sua conta para ver as fotos pagas.');
@@ -625,6 +837,88 @@ async function enqueuePaidEmail(input: {
   await getFirestore().collection('mail').add({
     to: [to],
     message: { subject, text, html },
+  });
+}
+
+function isValidAppointmentDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const parsed = new Date(`${date}T00:00:00.000Z`);
+  return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
+
+function getSaoPauloDate(): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const part = (type: string) => parts.find((item) => item.type === type)?.value || '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+}
+
+function getMinimumAppointmentDate(): string {
+  const date = new Date(`${getSaoPauloDate()}T12:00:00.000Z`);
+  date.setUTCDate(date.getUTCDate() + 2);
+  return date.toISOString().slice(0, 10);
+}
+
+async function enqueueAppointmentEmail(input: {
+  to: string;
+  subject: string;
+  title: string;
+  intro?: string;
+  details: {
+    clientName: string;
+    phone: string;
+    email: string;
+    type: string;
+    packageName: string;
+    packagePriceCents?: number;
+    date: string;
+    time: string;
+    notes?: string;
+  };
+}): Promise<void> {
+  await getFirestore().collection('mail').add({
+    to: [input.to],
+    message: {
+      subject: input.subject,
+      text: [
+        input.title,
+        '',
+        ...(input.intro ? [input.intro, ''] : []),
+        `Cliente: ${input.details.clientName}`,
+        `Telefone/WhatsApp: ${input.details.phone}`,
+        `E-mail: ${input.details.email}`,
+        `Data: ${input.details.date}`,
+        `Horário: ${input.details.time}`,
+        `Tipo de ensaio: ${input.details.type}`,
+        `Pacote: Experiência ${input.details.packageName}`,
+        `Valor do pacote: ${input.details.packagePriceCents === undefined ? 'A confirmar' : formatPriceBRL(input.details.packagePriceCents)}`,
+        ...(input.details.notes ? [`Observações: ${input.details.notes}`] : []),
+      ].join('\n'),
+      html: `<!DOCTYPE html>
+<html lang="pt-BR">
+<body style="margin:0;background:#0a0a0a;color:#f5f0e6;font-family:Arial,Helvetica,sans-serif;padding:32px 16px;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;margin:auto;background:#141414;border:1px solid #d4af37;border-radius:12px;padding:28px;">
+    <tr><td style="color:#d4af37;font-size:22px;padding-bottom:16px;">${escapeHtml(input.title)}</td></tr>
+    ${input.intro ? `<tr><td style="font-size:15px;line-height:1.6;padding-bottom:12px;">${escapeHtml(input.intro)}</td></tr>` : ''}
+    <tr><td style="font-size:15px;line-height:1.8;">
+      <strong>Cliente:</strong> ${escapeHtml(input.details.clientName)}<br/>
+      <strong>Telefone/WhatsApp:</strong> ${escapeHtml(input.details.phone)}<br/>
+      <strong>E-mail:</strong> ${escapeHtml(input.details.email)}<br/>
+      <strong>Data:</strong> ${escapeHtml(input.details.date)}<br/>
+      <strong>Horário:</strong> ${escapeHtml(input.details.time)}<br/>
+      <strong>Tipo de ensaio:</strong> ${escapeHtml(input.details.type)}<br/>
+      <strong>Pacote:</strong> Experiência ${escapeHtml(input.details.packageName)}<br/>
+      <strong>Valor do pacote:</strong> ${escapeHtml(input.details.packagePriceCents === undefined ? 'A confirmar' : formatPriceBRL(input.details.packagePriceCents))}
+      ${input.details.notes ? `<br/><strong>Observações:</strong> ${escapeHtml(input.details.notes)}` : ''}
+    </td></tr>
+  </table>
+</body>
+</html>`,
+    },
   });
 }
 

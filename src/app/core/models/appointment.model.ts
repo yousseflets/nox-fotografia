@@ -1,4 +1,18 @@
+import type { AppointmentPricePackageId } from './appointment-pricing.model';
+
 export type AppointmentStatus = 'pending' | 'confirmed' | 'done' | 'cancelled';
+
+export const APPOINTMENT_TYPES = [
+  'Gestante',
+  'Casal',
+  'Família',
+  'Retrato',
+  'Aniversário',
+  'Evento',
+  'Outro',
+] as const;
+
+export type AppointmentType = (typeof APPOINTMENT_TYPES)[number];
 
 export interface Appointment {
   id?: string;
@@ -13,8 +27,12 @@ export interface Appointment {
   time?: string;
   location?: string;
   notes?: string;
+  packageId?: AppointmentPricePackageId;
+  packageName?: string;
+  packagePriceCents?: number;
   status: AppointmentStatus;
   createdAt: string;
+  bookingSource?: 'online';
 }
 
 export const APPOINTMENT_STATUS_LABELS: Record<AppointmentStatus, string> = {
@@ -28,6 +46,13 @@ export function formatAppointmentWhen(item: Pick<Appointment, 'date' | 'time'>):
   const [y, m, d] = (item.date || '').split('-');
   const dateLabel = y && m && d ? `${d}/${m}/${y}` : item.date || '';
   return item.time ? `${dateLabel} \u00b7 ${item.time}` : dateLabel;
+}
+
+export function formatAppointmentPrice(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+  });
 }
 
 export function formatDateKey(date: Date): string {

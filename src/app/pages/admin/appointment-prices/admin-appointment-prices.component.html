@@ -1,0 +1,136 @@
+<section class="page">
+  <header>
+    <p class="page-kicker">Agendamentos</p>
+    <h1>Pacotes por ensaio</h1>
+    <p>Cadastre três valores para cada tipo de ensaio, seguindo as experiências do panfleto.</p>
+  </header>
+
+  <div class="package-grid">
+    @for (pricePackage of packages; track pricePackage.id) {
+      <article class="package-card">
+        <p>Experi&ecirc;ncia</p>
+        <h2>{{ pricePackage.name }}</h2>
+        <ul>
+          @for (detail of pricePackage.details; track detail) {
+            <li>{{ detail }}</li>
+          }
+        </ul>
+      </article>
+    }
+  </div>
+
+  <form
+    class="panel prices-panel"
+    [formGroup]="form"
+    (ngSubmit)="save()"
+    [attr.aria-busy]="loading() || saving()"
+  >
+    <h2>Valores por tipo de ensaio</h2>
+    <p class="hint">Deixe em branco os pacotes que ainda n&atilde;o t&ecirc;m valor definido.</p>
+
+    @if (loading()) {
+      <p class="status">Carregando valores...</p>
+    }
+
+    <div class="price-table-wrap" formArrayName="prices">
+      <table class="price-table">
+        <thead>
+          <tr>
+            <th scope="col">Tipo de ensaio</th>
+            @for (pricePackage of packages; track pricePackage.id) {
+              <th scope="col">Experi&ecirc;ncia {{ pricePackage.name }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (type of types; track type; let typeIndex = $index) {
+            <tr>
+              <th scope="row">{{ type }}</th>
+              @for (pricePackage of packages; track pricePackage.id; let packageIndex = $index) {
+                @let controlIndex = priceIndex(typeIndex, packageIndex);
+                <td>
+                  <label class="visually-hidden" [for]="'price-' + controlIndex">
+                    Valor de {{ pricePackage.name }} para {{ type }}
+                  </label>
+                  <div class="price-input">
+                    <span aria-hidden="true">R$</span>
+                    <input
+                      [id]="'price-' + controlIndex"
+                      type="text"
+                      inputmode="decimal"
+                      placeholder="0,00"
+                      [formControlName]="controlIndex"
+                      [readOnly]="loading() || saving()"
+                      [attr.aria-label]="'Valor de ' + pricePackage.name + ' para ' + type"
+                      (focus)="onPriceFocus(typeIndex, packageIndex)"
+                      (blur)="onPriceBlur(typeIndex, packageIndex)"
+                    />
+                  </div>
+                  @if (
+                    form.controls.prices.at(controlIndex).touched &&
+                    form.controls.prices.at(controlIndex).invalid
+                  ) {
+                    <small>Use o formato brasileiro, por exemplo 1.234,56.</small>
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (message()) {
+      <p class="ok" role="status">{{ message() }}</p>
+    }
+    @if (error()) {
+      <p class="err" role="alert">{{ error() }}</p>
+    }
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit" [disabled]="loading() || saving()">
+        {{ saving() ? 'Salvando...' : 'Salvar valores' }}
+      </button>
+      @if (canRetryLoad()) {
+        <button
+          class="btn btn-outline"
+          type="button"
+          [disabled]="loading() || saving()"
+          (click)="loadPrices()"
+        >
+          Tentar novamente
+        </button>
+      }
+    </div>
+  </form>
+
+  <section class="flyer-extras" aria-labelledby="extras-title">
+    <h2 id="extras-title">Formas de pagamento e produtos</h2>
+    <div class="extras-grid">
+      <article class="panel">
+        <h3>Formas de pagamento</h3>
+        <ul>
+          @for (option of paymentOptions; track option.name) {
+            <li>
+              <strong>{{ option.name }}</strong>
+              @if (option.details) { <span>{{ option.details }}</span> }
+            </li>
+          }
+        </ul>
+      </article>
+      <article class="panel">
+        <h3>Produtos personalizados</h3>
+        <ul>
+          @for (product of customProducts; track product.name) {
+            <li>
+              <strong>{{ product.name }}</strong>
+              @for (detail of product.details; track detail) {
+                <span>{{ detail }}</span>
+              }
+            </li>
+          }
+        </ul>
+      </article>
+    </div>
+  </section>
+</section>
