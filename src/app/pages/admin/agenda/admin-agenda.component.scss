@@ -149,6 +149,10 @@
   justify-content: flex-end;
 }
 
+.row-actions {
+  align-self: flex-end;
+}
+
 .icon-button {
   width: 2.25rem;
   min-width: 2.25rem;
@@ -233,9 +237,10 @@ ul {
 
 li {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  justify-content: flex-start;
   gap: 1rem;
-  align-items: flex-start;
+  align-items: stretch;
   padding: 0.95rem 0.7rem;
   margin: 0 -0.35rem;
   border-radius: 10px;
@@ -422,10 +427,6 @@ li strong {
   .form-row,
   .form-row--3 {
     grid-template-columns: 1fr;
-  }
-
-  li {
-    flex-direction: column;
   }
 
   .item-details {
